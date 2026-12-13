@@ -1,0 +1,21 @@
+# Exclude Python backend files so Vercel acts purely as a proxy to Render
+*.py
+requirements.txt
+services/
+database/
+config/
+data/
+tests/
+templates/
+static/
+Dockerfile
+docker-compose.yml
+run.bat
+*.md
+*.html
+*.db
+.env
+.env.*
+__pycache__/
+venv/
+.venv/
