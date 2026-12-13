@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block title %}BrandPulse – Analysis History{% endblock %}
+
+{% block page_title %}Analysis History{% endblock %}
+{% block page_subtitle %}Archived brand sentiment audits stored in SQLite database{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('export_csv') }}" class="header-btn" title="Download latest brand audit as CSV">
+    <i class="fa-solid fa-download"></i>
+    <span>Export Latest CSV</span>
+</a>
+<a href="{{ url_for('analyze') }}" class="header-btn header-btn-primary">
+    <i class="fa-solid fa-plus"></i>
+    <span>New Analysis</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="history-page-container">
+
+    <!-- Overall Statistics Row -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-title">Total Archived Sessions</span>
+                <div class="stat-icon icon-total">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+            </div>
+            <div class="stat-number">{{ global_stats.total_searches if global_stats else searches|length }}</div>
+            <div class="stat-footer">
+                <span class="stat-subtext">Stored analysis records</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-title">Total Posts Processed</span>
+                <div class="stat-icon icon-neutral">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+            </div>
+            <div class="stat-number">{{ global_stats.total_posts if global_stats else 0 }}</div>
+            <div class="stat-footer">
+                <span class="stat-subtext">Across all brand sessions</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-header">
+                <span class="stat-title">Average Brand Health</span>
+                <div class="stat-icon icon-positive">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+            </div>
+            <div class="stat-number color-pos">{{ global_stats.avg_health_score if global_stats else 50.0 }}<span class="stat-unit">/100</span></div>
+            <div class="stat-footer">
+                <span class="stat-subtext">Portfolio-wide benchmark</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Panel Card -->
+    <div class="panel-card history-panel">
+        
+        <!-- Controls Bar: Search, Sort by Newest, and Page Size -->
+        <div class="history-controls-bar">
+            <div class="controls-left">
+                <!-- Search by brand name -->
+                <div class="search-input-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input 
+                        type="text" 
+                        id="brandSearchInput" 
+                        class="brand-search-input" 
+                        placeholder="Search by brand name..." 
+                        value="{{ current_search or '' }}"
+                        autocomplete="off"
+                    >
+                    <button type="button" id="clearSearchBtn" class="clear-search-btn is-hidden" title="Clear search">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Sort by newest analysis (and other options) -->
+                <div class="sort-select-wrapper">
+                    <label for="historySortSelect" class="sort-label">Sort:</label>
+                    <select id="historySortSelect" class="sort-select">
+                        <option value="newest" {% if current_sort == 'newest' or not current_sort %}selected{% endif %}>Sort by Newest Analysis</option>
+                        <option value="oldest" {% if current_sort == 'oldest' %}selected{% endif %}>Sort by Oldest Analysis</option>
+                        <option value="brand_asc" {% if current_sort == 'brand_asc' %}selected{% endif %}>Brand Name (A – Z)</option>
+                        <option value="brand_desc" {% if current_sort == 'brand_desc' %}selected{% endif %}>Brand Name (Z – A)</option>
+                        <option value="posts_desc" {% if current_sort == 'posts_desc' %}selected{% endif %}>Most Posts</option>
+                        <option value="posts_asc" {% if current_sort == 'posts_asc' %}selected{% endif %}>Fewest Posts</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="controls-right">
+                <span id="paginationInfo" class="pagination-info">Showing {{ searches|length }} sessions</span>
+                <div class="page-size-wrapper">
+                    <label for="pageSizeSelect" class="page-size-label">Per page:</label>
+                    <select id="pageSizeSelect" class="page-size-select">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Data Table -->
+        <div class="table-container">
+            <table class="data-table history-table" id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Brand Name</th>
+                        <th class="text-center">Total Posts</th>
+                        <th class="text-center">Positive</th>
+                        <th class="text-center">Negative</th>
+                        <th class="text-center">Neutral</th>
+                        <th>Analysis Date</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                    {% if searches %}
+                        {% for item in searches %}
+                        <tr data-session-id="{{ item.id }}">
+                            <td>
+                                <div class="brand-cell">
+                                    <span class="brand-avatar">{{ item.brand_name[0] | upper if item.brand_name else 'B' }}</span>
+                                    <div class="brand-info">
+                                        <span class="brand-title">{{ item.brand_name }}</span>
+                                        <span class="brand-session-tag">Session #{{ item.id }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="posts-count-tag">{{ item.total_posts }}</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="sentiment-pill pill-pos" title="{{ item.positive_count }} positive posts">
+                                    <i class="fa-solid fa-arrow-trend-up"></i>
+                                    <span class="pill-number">{{ item.positive_count }}</span>
+                                    <span class="pill-pct">({{ item.positive_pct }}%)</span>
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="sentiment-pill pill-neg" title="{{ item.negative_count }} negative posts">
+                                    <i class="fa-solid fa-arrow-trend-down"></i>
+                                    <span class="pill-number">{{ item.negative_count }}</span>
+                                    <span class="pill-pct">({{ item.negative_pct }}%)</span>
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="sentiment-pill pill-neu" title="{{ item.neutral_count }} neutral posts">
+                                    <i class="fa-solid fa-minus"></i>
+                                    <span class="pill-number">{{ item.neutral_count }}</span>
+                                    <span class="pill-pct">({{ item.neutral_pct }}%)</span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="date-cell">
+                                    <i class="fa-regular fa-calendar-days date-icon"></i>
+                                    <span>{{ item.created_at or item.timestamp }}</span>
+                                </span>
+                            </td>
+                            <td class="text-right">
+                                <div class="action-btn-group">
+                                    <button type="button" class="btn-action-view" data-session-id="{{ item.id }}" title="View session details and posts">
+                                        <i class="fa-solid fa-eye"></i> View Details
+                                    </button>
+                                    <a href="{{ url_for('export_csv') }}?session_id={{ item.id }}" class="btn-action-export" title="Export CSV for {{ item.brand_name }}">
+                                        <i class="fa-solid fa-download"></i> Export CSV
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr id="emptyTableRow">
+                            <td colspan="7" class="empty-table-cell">
+                                <div class="empty-state-content">
+                                    <i class="fa-solid fa-folder-open empty-icon"></i>
+                                    <h4 class="empty-title">No Analysis Sessions Found</h4>
+                                    <p class="empty-desc">No brand sentiment audits recorded yet in the database. Start by analyzing a brand.</p>
+                                    <a href="{{ url_for('analyze') }}" class="header-btn header-btn-primary">
+                                        <i class="fa-solid fa-magnifying-glass"></i> Analyze Brand
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div class="pagination-footer" id="paginationFooter">
+            <div class="pagination-summary" id="paginationSummary">
+                Page 1 of 1
+            </div>
+            <div class="pagination-buttons" id="paginationButtons">
+                <button type="button" class="page-btn prev-btn" id="prevPageBtn" disabled>
+                    <i class="fa-solid fa-chevron-left"></i> Previous
+                </button>
+                <div class="page-numbers" id="pageNumbers"></div>
+                <button type="button" class="page-btn next-btn" id="nextPageBtn">
+                    Next <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- View Details Modal -->
+<div class="details-modal is-hidden" id="detailsModal">
+    <div class="details-modal-backdrop"></div>
+    <div class="details-modal-dialog">
+        <div class="details-modal-header">
+            <div class="modal-title-group">
+                <h3 class="details-modal-title" id="modalBrandName">Brand Analysis</h3>
+                <span class="modal-session-tag" id="modalSessionId">Session #1</span>
+            </div>
+            <button type="button" class="modal-close-btn" id="closeModalBtn" title="Close">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Modal Loading Spinner -->
+        <div class="modal-loading-box is-hidden" id="modalLoadingSpinner">
+            <div class="spinner"></div>
+            <p class="loading-desc">Loading analysis details and posts...</p>
+        </div>
+
+        <!-- Modal Data Content -->
+        <div class="details-modal-body" id="modalDataContent">
+            <!-- Summary KPI cards -->
+            <div class="modal-kpi-grid">
+                <div class="modal-kpi-card">
+                    <span class="modal-kpi-label">Total Posts</span>
+                    <span class="modal-kpi-val" id="modalTotalPosts">0</span>
+                </div>
+                <div class="modal-kpi-card kpi-positive">
+                    <span class="modal-kpi-label">Positive</span>
+                    <span class="modal-kpi-val text-pos" id="modalPosCount">0</span>
+                    <span class="modal-kpi-sub" id="modalPosPct">0%</span>
+                </div>
+                <div class="modal-kpi-card kpi-negative">
+                    <span class="modal-kpi-label">Negative</span>
+                    <span class="modal-kpi-val text-neg" id="modalNegCount">0</span>
+                    <span class="modal-kpi-sub" id="modalNegPct">0%</span>
+                </div>
+                <div class="modal-kpi-card kpi-neutral">
+                    <span class="modal-kpi-label">Neutral</span>
+                    <span class="modal-kpi-val text-neu" id="modalNeuCount">0</span>
+                    <span class="modal-kpi-sub" id="modalNeuPct">0%</span>
+                </div>
+            </div>
+
+            <!-- Meta info: Date and Source -->
+            <div class="modal-meta-row">
+                <span class="meta-item">
+                    <span class="meta-label">Analysis Date:</span> 
+                    <span id="modalDate" class="meta-value">-</span>
+                </span>
+                <span class="meta-item">
+                    <span class="meta-label">Data Source:</span> 
+                    <span id="modalSource" class="source-tag">Demo Data</span>
+                </span>
+                <span class="meta-item">
+                    <span class="meta-label">Health Score:</span> 
+                    <span id="modalHealthScore" class="score-badge score-badge-pos">50/100</span>
+                </span>
+            </div>
+
+            <!-- Smart Insights Callout in Modal -->
+            <div class="insight-headline-box" id="modalInsightBox">
+                <div class="insight-quote-icon">
+                    <i class="fa-solid fa-quote-left"></i>
+                </div>
+                <div class="insight-headline-content">
+                    <h5 class="insight-headline-text" id="modalInsightHeadline">
+                        Public sentiment toward the brand is predominantly positive.
+                    </h5>
+                    <p class="insight-summary-text" id="modalInsightSummary">
+                        Automated textual evaluation based on VADER polarity metrics.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Posts List Section -->
+            <div class="modal-posts-section">
+                <h4 class="modal-section-title">Analyzed Social Media Posts</h4>
+                <div class="modal-table-container">
+                    <table class="modal-posts-table">
+                        <thead>
+                            <tr>
+                                <th class="col-post-text">Post Text</th>
+                                <th>Author</th>
+                                <th class="text-center">Sentiment</th>
+                                <th class="text-right">Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalPostsTableBody">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="details-modal-footer">
+            <div class="modal-footer-left">
+                <a href="#" id="modalDashboardLink" class="btn-modal-dashboard">
+                    <i class="fa-solid fa-chart-pie"></i> Open in Dashboard
+                </a>
+                <a href="#" id="modalExportLink" class="btn-modal-export">
+                    <i class="fa-solid fa-download"></i> Export CSV
+                </a>
+            </div>
+            <button type="button" class="btn-modal-close" id="modalCloseActionBtn">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Embedded JSON dataset for instant client-side rendering & pagination -->
+<script type="application/json" id="initialHistoryData">
+{{ searches | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

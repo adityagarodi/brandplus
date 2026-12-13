@@ -1,0 +1,46 @@
+post_text,username,created_at,source
+"The new Apple MacBook Air M3 battery life easily lasts all day. Absolutely incredible performance and build quality! 🔥",@tech_insider,2026-11-01 10:14:00,Demo Data
+"AirPods Pro noise cancellation makes working in noisy cafes completely silent. Best earbuds I have ever owned! ❤️",@audio_fanatic,2026-11-01 11:25:00,Demo Data
+"Tesla Full Self-Driving handled my entire 35-mile commute through morning rush hour with zero interventions! Outstanding technology.",@ev_enthusiast,2026-11-01 12:40:00,Demo Data
+"Tesla Supercharger network makes road trips effortless. Fast charging and amazing convenience across the country!",@green_driver,2026-11-01 14:10:00,Demo Data
+"Nike Vaporfly 3 helped me shave 4 minutes off my half-marathon personal best! Superb cushioning and energy return.",@runner_pro,2026-11-02 09:15:00,Demo Data
+"Air Jordan 1 Retro restock arrived today and the leather quality is absolutely superb. Love this beautiful classic sneaker! ❤️",@sneaker_head,2026-11-02 11:00:00,Demo Data
+"Samsung Galaxy S24 Ultra display anti-reflective coating is a complete game changer in direct sunlight! Absolutely stunning screen.",@galaxy_fan,2026-11-02 13:45:00,Demo Data
+"Samsung 100x Space Zoom captured an insanely crisp photo of the moon tonight. Fantastic camera innovation!",@photo_pro,2026-11-02 15:30:00,Demo Data
+"The Iced Brown Sugar Oatmilk Shaken Espresso from Starbucks is pure perfection every single morning! Love this drink. ☕",@coffee_lover,2026-11-03 08:20:00,Demo Data
+"Got a free birthday drink through the Starbucks rewards mobile app today. Excellent customer loyalty perks!",@rewards_member,2026-11-03 10:45:00,Demo Data
+"Amazon Prime same-day delivery arrived 3 hours ahead of schedule in flawless condition. Incredibly convenient service!",@prime_shopper,2026-11-03 14:10:00,Demo Data
+"ApexTech Cloud platform migration was completely seamless. Our team reduced server latency by 45% in one week. Superb product!",@cloud_architect,2026-11-03 16:50:00,Demo Data
+"ApexTech customer support resolved our enterprise billing ticket in under 5 minutes. Truly polite and helpful staff! 👏",@it_manager,2026-11-04 09:30:00,Demo Data
+"NovaCorp smart home thermostat automatically lowered our electricity bill by 25%. Intuitive app interface and great engineering.",@smart_home_fan,2026-11-04 11:15:00,Demo Data
+"CyberPulse wireless noise-cancelling headphones sound punchy and rich. Incredible value for the price point!",@sound_junkie,2026-11-04 13:40:00,Demo Data
+"Why does the Apple USB-C charging adapter cost so much? Terrible customer service at the retail store today.",@angry_consumer,2026-11-01 10:30:00,Demo Data
+"Latest iOS update broke my Wi-Fi connectivity and battery is draining in 3 hours. So frustrating and disappointing!",@ios_user_sad,2026-11-01 13:15:00,Demo Data
+"Panel gaps and rattling interior trim on my brand new Tesla Model Y delivery. Unacceptable build quality for a 50k car.",@car_critic,2026-11-01 15:50:00,Demo Data
+"Been waiting 6 weeks for a replacement bumper part from Tesla service center. Worst customer support experience ever.",@repair_rant,2026-11-01 18:20:00,Demo Data
+"Nike SNKRS app crashed at checkout again during the high-heat drop. Error 404 instead of confirmation. Absolute garbage app.",@snkr_shopper,2026-11-02 08:45:00,Demo Data
+"Sole on my Nike running shoes started peeling off after only 3 weeks of light jogging. Horrible durability and cheap glue.",@marathon_woes,2026-11-02 12:10:00,Demo Data
+"Samsung Galaxy phone is overheating while playing regular casual games. Battery drain is awful and unoptimized.",@exynos_hater,2026-11-02 14:30:00,Demo Data
+"Screen replacement cost for my folding Samsung phone is half the price of a new phone. Greedy and ridiculous pricing.",@screen_repair,2026-11-02 17:00:00,Demo Data
+"Starbucks coffee prices are ridiculous. Terrible customer service and awful value for money.",@budget_rant,2026-11-03 09:10:00,Demo Data
+"Barista burnt the espresso shots so badly my cappuccino tasted like ash. Dumped it in the trash. Disgusting coffee.",@disappointed_sip,2026-11-03 11:35:00,Demo Data
+"Amazon package arrived crushed with items broken inside. Customer service bot is completely useless and will not issue a refund.",@unhappy_buyer,2026-11-03 15:20:00,Demo Data
+"ApexTech software update broke all our API endpoints. Horrible bugs, useless documentation, and awful communication! 😡",@dev_lead,2026-11-04 10:05:00,Demo Data
+"ApexTech servers crashed. Terrible failure, awful downtime, and a total nightmare!",@startup_founder,2026-11-04 12:50:00,Demo Data
+"NovaCorp customer service representative was rude and refused to honor the warranty on a defective unit. Avoid this company!",@consumer_advocate,2026-11-04 14:25:00,Demo Data
+"CyberPulse fitness tracker stopped syncing steps after 4 days. Waste of money, returning immediately for a refund.",@fitness_fanatic,2026-11-04 16:10:00,Demo Data
+"Apple scheduled its annual Worldwide Developers Conference keynote for June 10 in Cupertino, California.",@tech_wire,2026-11-01 09:00:00,Demo Data
+"Apple stock AAPL closed up 0.4% following standard quarterly dividend announcements.",@market_watcher,2026-11-01 16:00:00,Demo Data
+"Tesla released vehicle firmware update version 2026.38 to select North American fleet owners today.",@clean_energy_news,2026-11-01 17:30:00,Demo Data
+"Tesla published its quarterly vehicle production and delivery figures for institutional investors.",@auto_observer,2026-11-02 08:30:00,Demo Data
+"Nike announced a collaborative apparel and footwear capsule collection releasing next month.",@fashion_feed,2026-11-02 10:15:00,Demo Data
+"Nike will report its second quarter fiscal financial results on Thursday afternoon via webcast.",@retail_analyst,2026-11-02 13:00:00,Demo Data
+"Samsung Electronics announced dates for the upcoming Galaxy Unpacked hardware event.",@samsung_hub,2026-11-02 16:20:00,Demo Data
+"Samsung confirmed mass production schedule for next-generation mobile processors.",@semiconductor_daily,2026-11-03 08:00:00,Demo Data
+"Starbucks announced the dates for its annual shareholder meeting in Seattle.",@corporate_news,2026-11-03 10:00:00,Demo Data
+"Starbucks announced operating hours for its retail locations across the region.",@seasonal_sipper,2026-11-03 13:30:00,Demo Data
+"Google Cloud scheduled its annual developer summit for October 15 in San Francisco.",@cloud_observer,2026-11-03 16:15:00,Demo Data
+"ApexTech announced a developer webinar on microservice architecture and container deployment.",@tech_events,2026-11-04 09:00:00,Demo Data
+"ApexTech scheduled routine cloud maintenance window for Sunday between 02:00 and 04:00 UTC.",@sysadmin_feed,2026-11-04 11:45:00,Demo Data
+"NovaCorp filed quarterly disclosures with regulatory authorities outlining expansion roadmap.",@business_bulletin,2026-11-04 13:10:00,Demo Data
+"CyberPulse released technical specifications and documentation for its open API SDK.",@api_developer,2026-11-04 15:30:00,Demo Data

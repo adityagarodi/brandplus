@@ -1,0 +1,721 @@
+{% extends "base.html" %}
+
+{% block title %}BrandPulse – Analyze Brand{% endblock %}
+
+{% block page_title %}Analyze Brand{% endblock %}
+{% block page_subtitle %}Evaluate social media sentiment with NLTK VADER in real time{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('dashboard') }}" class="header-btn">
+    <i class="fa-solid fa-table-columns"></i>
+    <span>Dashboard</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="analyze-page-container">
+
+    <!-- 1. Analyze Brand Form Card -->
+    <div class="panel-card form-panel">
+        <div class="panel-header">
+            <div>
+                <h3 class="panel-title">Analyze Social Sentiment</h3>
+                <p class="panel-subtitle">Fetch and evaluate brand posts without reloading the page</p>
+            </div>
+            <div class="panel-badge">API-Driven</div>
+        </div>
+
+        <form id="analyzeBrandForm" class="standard-form" onsubmit="handleBrandAnalysis(event)">
+            <!-- Brand Name Input -->
+            <div class="form-group">
+                <label class="form-label" for="brandNameInput">
+                    Brand Name <span class="required-star">*</span>
+                </label>
+                <div class="input-with-icon">
+                    <i class="fa-solid fa-tag input-icon"></i>
+                    <input type="text" id="brandNameInput" class="form-input" 
+                           placeholder="Enter brand name (e.g. Apple, Tesla, Nike, Samsung, Starbucks)..." required>
+                </div>
+                <!-- Quick Preset Chips -->
+                <div class="presets-row">
+                    <span class="presets-label">Popular Suggestions:</span>
+                    <button type="button" class="preset-chip" onclick="setBrandInput('Apple')">Apple</button>
+                    <button type="button" class="preset-chip" onclick="setBrandInput('Tesla')">Tesla</button>
+                    <button type="button" class="preset-chip" onclick="setBrandInput('Nike')">Nike</button>
+                    <button type="button" class="preset-chip" onclick="setBrandInput('Samsung')">Samsung</button>
+                    <button type="button" class="preset-chip" onclick="setBrandInput('Starbucks')">Starbucks</button>
+                    <button type="button" class="preset-chip" onclick="setBrandInput('Amazon')">Amazon</button>
+                </div>
+            </div>
+
+            <!-- Maximum Posts Dropdown & Actions -->
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label class="form-label" for="maxPostsSelect">Maximum Posts</label>
+                    <select id="maxPostsSelect" class="form-select">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+
+                <div class="form-group d-flex align-items-end">
+                    <button type="submit" id="analyzeSubmitBtn" class="btn-submit w-100">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        <span>Analyze Brand</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- 2. Loading State -->
+    <div id="analyzeLoadingBox" class="dashboard-loading-box d-none">
+        <div class="spinner-circle"></div>
+        <div class="loading-title" id="analyzeLoadingTitle">Fetching Social Media Posts...</div>
+        <div class="loading-desc">Executing NLTK VADER sentiment scoring and saving results to SQLite.</div>
+    </div>
+
+    <!-- 3. Error Alert State -->
+    <div id="analyzeErrorBox" class="dashboard-error-box d-none">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="analyzeErrorMessage">An error occurred during analysis.</span>
+        </div>
+        <button type="button" class="error-close-btn" onclick="hideAnalyzeError()">&times;</button>
+    </div>
+
+    <!-- 4. Results Section (Initially hidden, revealed after analysis) -->
+    <div id="analyzeResultsSection" class="d-none">
+
+        <!-- Summary Banner Card -->
+        <div class="brand-banner">
+            <div class="brand-info">
+                <div class="brand-badge">
+                    <i class="fa-solid fa-chart-simple"></i>
+                </div>
+                <div>
+                    <h2 class="brand-name-display" id="resBrandName">--</h2>
+                    <div class="brand-meta">
+                        <span class="meta-item">
+                            <i class="fa-solid fa-database"></i> 
+                            Data Source: <strong id="resDataSource">--</strong>
+                        </span>
+                        <span class="meta-separator">•</span>
+                        <span class="meta-item">
+                            <i class="fa-solid fa-hashtag"></i> 
+                            Session ID: <strong id="resSessionId">#--</strong>
+                        </span>
+                        <span class="meta-separator">•</span>
+                        <span class="meta-item">
+                            <i class="fa-solid fa-heart-pulse"></i> 
+                            Health Score: <strong id="resHealthScore">--/100</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="brand-actions">
+                <a href="#" id="resViewDashboardBtn" class="btn-primary-action">
+                    <i class="fa-solid fa-table-columns"></i> View in Dashboard
+                </a>
+                <a href="#" id="resExportCsvBtn" class="btn-secondary-action">
+                    <i class="fa-solid fa-download"></i> Export CSV
+                </a>
+            </div>
+        </div>
+
+        <!-- Metric KPI Cards Row -->
+        <div class="stats-grid">
+            <!-- Total Posts Analyzed -->
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Posts Analyzed</span>
+                    <div class="stat-icon icon-total">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                </div>
+                <div class="stat-number" id="resTotalPosts">0</div>
+                <div class="stat-footer">
+                    <span class="stat-subtext">Sample dataset volume</span>
+                </div>
+            </div>
+
+            <!-- Positive Percentage -->
+            <div class="stat-card stat-card-pos">
+                <div class="stat-header">
+                    <span class="stat-title">Positive</span>
+                    <div class="stat-icon icon-positive">
+                        <i class="fa-solid fa-face-smile"></i>
+                    </div>
+                </div>
+                <div class="stat-number color-pos" id="resPositivePct">0.0%</div>
+                <div class="stat-footer">
+                    <span class="stat-subtext" id="resPositiveCount">0 posts</span>
+                </div>
+            </div>
+
+            <!-- Negative Percentage -->
+            <div class="stat-card stat-card-neg">
+                <div class="stat-header">
+                    <span class="stat-title">Negative</span>
+                    <div class="stat-icon icon-negative">
+                        <i class="fa-solid fa-face-frown"></i>
+                    </div>
+                </div>
+                <div class="stat-number color-neg" id="resNegativePct">0.0%</div>
+                <div class="stat-footer">
+                    <span class="stat-subtext" id="resNegativeCount">0 posts</span>
+                </div>
+            </div>
+
+            <!-- Neutral Percentage -->
+            <div class="stat-card stat-card-neu">
+                <div class="stat-header">
+                    <span class="stat-title">Neutral</span>
+                    <div class="stat-icon icon-neutral">
+                        <i class="fa-solid fa-face-meh"></i>
+                    </div>
+                </div>
+                <div class="stat-number color-neu" id="resNeutralPct">0.0%</div>
+                <div class="stat-footer">
+                    <span class="stat-subtext" id="resNeutralCount">0 posts</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Smart Insights Section -->
+        <div class="panel-card insights-panel" id="analyzeInsightsPanel">
+            <div class="panel-header insights-panel-header">
+                <div class="insights-title-group">
+                    <div class="insights-icon-circle">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <div>
+                        <h3 class="panel-title">Smart Insights</h3>
+                        <p class="panel-subtitle">Rule-based automated text analytics & reputation risk assessment</p>
+                    </div>
+                </div>
+                <div class="insights-risk-badge-wrapper">
+                    <span class="risk-pill badge-risk-low" id="resInsightRiskBadge">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span class="risk-label">Risk Level:</span>
+                        <span class="risk-value" id="resInsightRiskValue">Low</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="insights-body">
+                <!-- Headline Box -->
+                <div class="insight-headline-box" id="resInsightHeadlineBox">
+                    <div class="insight-quote-icon">
+                        <i class="fa-solid fa-quote-left"></i>
+                    </div>
+                    <div class="insight-headline-content">
+                        <h4 class="insight-headline-text" id="resInsightHeadlineText">
+                            Public sentiment toward the brand is predominantly positive.
+                        </h4>
+                        <p class="insight-summary-text" id="resInsightSummaryText">
+                            Evaluating brand mentions to extract actionable reputation intelligence.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Chips Grid -->
+                <div class="insights-chips-grid">
+                    <div class="insight-chip">
+                        <span class="chip-label">Overall Sentiment</span>
+                        <span class="chip-value" id="resInsightOverallSentiment">Positive</span>
+                    </div>
+                    <div class="insight-chip chip-pos">
+                        <span class="chip-label">Positive Proportion</span>
+                        <span class="chip-value text-pos" id="resInsightPosPct">0.0%</span>
+                    </div>
+                    <div class="insight-chip chip-neg">
+                        <span class="chip-label">Negative Proportion</span>
+                        <span class="chip-value text-neg" id="resInsightNegPct">0.0%</span>
+                    </div>
+                    <div class="insight-chip chip-neu">
+                        <span class="chip-label">Neutral Proportion</span>
+                        <span class="chip-value text-neu" id="resInsightNeuPct">0.0%</span>
+                    </div>
+                    <div class="insight-chip chip-risk">
+                        <span class="chip-label">Risk Level</span>
+                        <span class="chip-value" id="resInsightRiskChipVal">Low</span>
+                    </div>
+                </div>
+
+                <!-- Recommendations -->
+                <div class="insights-recs-section">
+                    <h5 class="recs-heading">
+                        <i class="fa-solid fa-list-check"></i> Actionable Recommendations
+                    </h5>
+                    <ul class="recs-list" id="resInsightRecsList">
+                        <li>Maintain ongoing customer engagement and amplify positive customer testimonials.</li>
+                        <li>Leverage strong brand perception across active marketing channels.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sentiment Posts Table Card -->
+        <div class="panel-card table-panel">
+            <div class="panel-header table-panel-header">
+                <div>
+                    <h3 class="panel-title">Analyzed Social Posts</h3>
+                    <p class="panel-subtitle">Individual post evaluations with subtle sentiment classification badges</p>
+                </div>
+                <div class="table-search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="analyzeTableSearchInput" class="table-search-input" placeholder="Filter posts or sentiment...">
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table" id="analyzeResultsTable">
+                    <thead>
+                        <tr>
+                            <th class="col-post-text">Post</th>
+                            <th class="col-sentiment">Sentiment</th>
+                            <th class="col-score">Compound Score</th>
+                            <th class="col-date">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analyzeTableBody">
+                        <!-- Dynamically populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 5. Single Text Instant Tester (Bonus Utility) -->
+    <div class="panel-card form-panel mt-4">
+        <div class="panel-header">
+            <div>
+                <h3 class="panel-title">Instant Single Text Tester</h3>
+                <p class="panel-subtitle">Directly test any single statement or comment with VADER NLP</p>
+            </div>
+        </div>
+
+        <div class="standard-form">
+            <div class="form-group">
+                <label class="form-label" for="singleTestInput">Custom Sentence / Statement</label>
+                <div class="input-with-icon">
+                    <i class="fa-solid fa-comment-dots input-icon"></i>
+                    <input type="text" id="singleTestInput" class="form-input" 
+                           placeholder="Type a review e.g. 'Battery life is outstanding but customer support was very slow.'">
+                </div>
+            </div>
+            <div class="form-footer">
+                <button type="button" class="btn-secondary-action" onclick="runSingleTextTest()">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Score Sentence</span>
+                </button>
+            </div>
+
+            <!-- Single Test Result Box -->
+            <div id="singleResultBox" class="single-result-box d-none">
+                <div id="singleResultCard" class="result-card">
+                    <div class="result-main">
+                        <div class="result-label">
+                            Classification: <strong id="singleLabelText">--</strong>
+                        </div>
+                        <div class="result-text" id="singleCleanedText">--</div>
+                    </div>
+                    <div class="result-score-badge" id="singleCompoundBadge">
+                        Compound: 0.000
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/**
+ * Analyze Brand Client-Side Controller
+ * Submits form asynchronously to POST /api/analyze and displays results
+ * without reloading the entire page.
+ */
+
+function setBrandInput(brand) {
+    const input = document.getElementById("brandNameInput");
+    if (input) {
+        input.value = brand;
+    }
+}
+
+async function handleBrandAnalysis(event) {
+    event.preventDefault();
+
+    const brandInput = document.getElementById("brandNameInput");
+    const countSelect = document.getElementById("maxPostsSelect");
+    const submitBtn = document.getElementById("analyzeSubmitBtn");
+
+    const brandName = brandInput ? brandInput.value.trim() : "";
+    const maxPosts = countSelect ? parseInt(countSelect.value, 10) : 20;
+
+    // 1. Validation
+    if (!brandName) {
+        showAnalyzeError("Please enter a brand name to analyze.");
+        return;
+    }
+
+    // 2. Loading State
+    showAnalyzeLoading(true, `Analyzing sentiment for "${brandName}"...`);
+    hideAnalyzeError();
+    hideAnalyzeResults();
+
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+    }
+
+    try {
+        // 3. Send request to POST /api/analyze
+        const response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify({
+                brand_name: brandName,
+                max_results: maxPosts
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || `Server returned error status ${response.status}`);
+        }
+
+        // 4. Render Results without a full page reload
+        displayAnalysisResults(data);
+
+    } catch (error) {
+        showAnalyzeError(error.message || "Network error while connecting to /api/analyze.");
+    } finally {
+        showAnalyzeLoading(false);
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart"></i> <span>Analyze Brand</span>';
+        }
+    }
+}
+
+/**
+ * Updates DOM with the returned analysis results
+ */
+function displayAnalysisResults(data) {
+    const resultsSection = document.getElementById("analyzeResultsSection");
+    if (!resultsSection) return;
+
+    const summary = data.summary || {};
+    const posts = data.posts || [];
+    const brandName = data.brand_name || "Brand";
+
+    // Format Data Source (Live API vs Demo Data)
+    const rawSource = data.data_source || "Demo Data";
+    let formattedSource = "Demo Data";
+    if (rawSource.toLowerCase().includes("twitter") || rawSource.toLowerCase().includes("live") || rawSource.toLowerCase().includes("api")) {
+        formattedSource = "Live API";
+    }
+
+    // Set Banner Info
+    document.getElementById("resBrandName").textContent = brandName;
+    document.getElementById("resDataSource").textContent = formattedSource;
+    document.getElementById("resSessionId").textContent = `#${data.search_id || "--"}`;
+    document.getElementById("resHealthScore").textContent = `${summary.brand_health_score || 50}/100`;
+
+    // Action links
+    const dashBtn = document.getElementById("resViewDashboardBtn");
+    if (dashBtn && data.search_id) {
+        dashBtn.href = `/?search_id=${data.search_id}`;
+    }
+
+    const exportBtn = document.getElementById("resExportCsvBtn");
+    if (exportBtn && data.search_id) {
+        exportBtn.href = `/api/export?session_id=${data.search_id}`;
+    }
+
+    // Set 4 Metrics
+    document.getElementById("resTotalPosts").textContent = summary.total_posts || posts.length;
+    document.getElementById("resPositivePct").textContent = `${summary.positive_pct || 0}%`;
+    document.getElementById("resPositiveCount").textContent = `${summary.positive_count || 0} posts`;
+
+    document.getElementById("resNegativePct").textContent = `${summary.negative_pct || 0}%`;
+    document.getElementById("resNegativeCount").textContent = `${summary.negative_count || 0} posts`;
+
+    document.getElementById("resNeutralPct").textContent = `${summary.neutral_pct || 0}%`;
+    document.getElementById("resNeutralCount").textContent = `${summary.neutral_count || 0} posts`;
+
+    // Populate Smart Insights
+    const insights = data.insights || summary.insights || computeClientInsights(summary, brandName);
+    populateAnalyzeInsights(insights);
+
+    // Populate Sentiment Table
+    const tbody = document.getElementById("analyzeTableBody");
+    if (tbody) {
+        if (posts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="empty-table-cell">No post records found.</td></tr>';
+        } else {
+            let html = "";
+            posts.forEach(p => {
+                const text = p.post_text || p.text || "";
+                const author = p.username || p.author || "anonymous";
+                const sentiment = p.sentiment || p.sentiment_label || "Neutral";
+                const score = parseFloat(p.compound_score || 0.0);
+                const date = p.created_at || p.created_date || "--";
+
+                // Subtle professional badges
+                let badgeClass = "badge-neutral";
+                let iconClass = "fa-minus";
+                if (sentiment === "Positive") {
+                    badgeClass = "badge-positive";
+                    iconClass = "fa-check";
+                } else if (sentiment === "Negative") {
+                    badgeClass = "badge-negative";
+                    iconClass = "fa-xmark";
+                }
+
+                let scoreClass = "score-neu";
+                if (score >= 0.05) scoreClass = "score-pos";
+                else if (score <= -0.05) scoreClass = "score-neg";
+
+                const formattedScore = `${score > 0 ? "+" : ""}${score.toFixed(3)}`;
+
+                html += `
+                    <tr>
+                        <td class="col-post-text">
+                            <div class="post-content-text">${escapeHtml(text)}</div>
+                            <div class="post-author-meta">Author: ${escapeHtml(author)}</div>
+                        </td>
+                        <td class="col-sentiment">
+                            <span class="badge-sentiment ${badgeClass}">
+                                <i class="fa-solid ${iconClass}"></i> ${sentiment}
+                            </span>
+                        </td>
+                        <td class="col-score">
+                            <span class="score-value ${scoreClass}">${formattedScore}</span>
+                        </td>
+                        <td class="col-date">
+                            <span class="date-text">${escapeHtml(date)}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+    }
+
+    // Reveal results smoothly
+    resultsSection.classList.remove("d-none");
+    resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Live Table Search Filter
+document.addEventListener("DOMContentLoaded", function() {
+    const searchInput = document.getElementById("analyzeTableSearchInput");
+    if (searchInput) {
+        searchInput.addEventListener("keyup", function() {
+            const query = this.value.toLowerCase().trim();
+            const rows = document.querySelectorAll("#analyzeResultsTable tbody tr");
+            rows.forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(query) ? "" : "none";
+            });
+        });
+    }
+});
+
+// UI State Toggles
+function showAnalyzeLoading(show, title = "Analyzing...") {
+    const box = document.getElementById("analyzeLoadingBox");
+    const titleEl = document.getElementById("analyzeLoadingTitle");
+    if (box) {
+        if (show) {
+            box.classList.remove("d-none");
+            if (titleEl) titleEl.textContent = title;
+        } else {
+            box.classList.add("d-none");
+        }
+    }
+}
+
+function showAnalyzeError(msg) {
+    const errorBox = document.getElementById("analyzeErrorBox");
+    const msgEl = document.getElementById("analyzeErrorMessage");
+    if (errorBox && msgEl) {
+        msgEl.textContent = msg;
+        errorBox.classList.remove("d-none");
+    }
+}
+
+function hideAnalyzeError() {
+    const errorBox = document.getElementById("analyzeErrorBox");
+    if (errorBox) errorBox.classList.add("d-none");
+}
+
+function hideAnalyzeResults() {
+    const resultsSection = document.getElementById("analyzeResultsSection");
+    if (resultsSection) resultsSection.classList.add("d-none");
+}
+
+// Smart Insights DOM Rendering
+function populateAnalyzeInsights(insights) {
+    if (!insights) return;
+
+    const headlineEl = document.getElementById("resInsightHeadlineText");
+    const summaryEl = document.getElementById("resInsightSummaryText");
+    const headlineBox = document.getElementById("resInsightHeadlineBox");
+
+    if (headlineEl) headlineEl.textContent = insights.headline || "Sentiment analysis completed.";
+    if (summaryEl) summaryEl.textContent = insights.summary_text || "";
+
+    if (headlineBox) {
+        headlineBox.className = "insight-headline-box";
+        if (insights.risk_level === "High") headlineBox.classList.add("risk-high");
+        else if (insights.risk_level === "Medium") headlineBox.classList.add("risk-medium");
+    }
+
+    const riskBadge = document.getElementById("resInsightRiskBadge");
+    const riskVal = document.getElementById("resInsightRiskValue");
+    const riskChipVal = document.getElementById("resInsightRiskChipVal");
+    if (riskVal) riskVal.textContent = insights.risk_level || "Low";
+    if (riskChipVal) riskChipVal.textContent = insights.risk_level || "Low";
+
+    if (riskBadge) {
+        riskBadge.className = `risk-pill ${insights.risk_badge_class || 'badge-risk-low'}`;
+    }
+
+    const overallEl = document.getElementById("resInsightOverallSentiment");
+    const posEl = document.getElementById("resInsightPosPct");
+    const negEl = document.getElementById("resInsightNegPct");
+    const neuEl = document.getElementById("resInsightNeuPct");
+
+    if (overallEl) overallEl.textContent = insights.overall_sentiment || "Neutral";
+    if (posEl) posEl.textContent = `${insights.positive_pct || 0}%`;
+    if (negEl) negEl.textContent = `${insights.negative_pct || 0}%`;
+    if (neuEl) neuEl.textContent = `${insights.neutral_pct || 0}%`;
+
+    const recsList = document.getElementById("resInsightRecsList");
+    if (recsList) {
+        recsList.innerHTML = "";
+        const recs = insights.recommendations || [];
+        if (recs.length === 0) {
+            recsList.innerHTML = "<li>Continue periodic monitoring of customer sentiment.</li>";
+        } else {
+            recs.forEach(r => {
+                const li = document.createElement("li");
+                li.textContent = r;
+                recsList.appendChild(li);
+            });
+        }
+    }
+}
+
+function computeClientInsights(summary, brandName) {
+    const total = summary.total_posts || 0;
+    const posPct = summary.positive_pct || 0;
+    const negPct = summary.negative_pct || 0;
+    const neuPct = summary.neutral_pct || 0;
+
+    let overall = "Neutral";
+    if (total === 0) overall = "Neutral";
+    else if (posPct >= 50 || (posPct > negPct && posPct >= 40)) overall = "Positive";
+    else if (negPct >= 30 || (negPct > posPct && negPct >= 25)) overall = "Negative";
+    else if (neuPct >= 50 || (neuPct >= posPct && neuPct >= negPct)) overall = "Neutral";
+    else if (posPct >= negPct) overall = "Positive";
+    else overall = "Negative";
+
+    let risk = "Low";
+    if (negPct >= 35 || (negPct >= 25 && negPct > posPct)) risk = "High";
+    else if (negPct >= 15) risk = "Medium";
+
+    let headline = "Most discussions are informational or neutral in nature.";
+    let summaryText = `Neutral statements comprise ${neuPct}% of analyzed posts for ${brandName || 'the brand'}.`;
+    if (overall === "Positive") {
+        headline = "Public sentiment toward the brand is predominantly positive.";
+        summaryText = `Favorable mentions represent ${posPct}% of analyzed posts for ${brandName || 'the brand'}, reflecting strong customer satisfaction.`;
+    } else if (overall === "Negative") {
+        headline = "The brand is receiving a significant amount of negative feedback and may require attention.";
+        summaryText = `Critical posts account for ${negPct}% of total volume for ${brandName || 'the brand'}, indicating friction points.`;
+    }
+
+    const recs = [];
+    if (risk === "High") {
+        recs.push("Conduct an urgent audit of negative posts to identify recurring product or service complaints.");
+        recs.push("Engage customer support teams to respond directly to public grievances.");
+    } else if (risk === "Medium") {
+        recs.push("Review feedback trends to prevent moderate customer concerns from escalating.");
+        recs.push("Amplify positive brand initiatives and address unresolved inquiries.");
+    } else {
+        recs.push("Sustain current marketing strategy and maintain strong user engagement.");
+        recs.push("Feature positive user feedback and testimonials in marketing campaigns.");
+    }
+
+    return {
+        overall_sentiment: overall,
+        positive_pct: posPct,
+        negative_pct: negPct,
+        neutral_pct: neuPct,
+        risk_level: risk,
+        risk_badge_class: risk === "High" ? "badge-risk-high" : risk === "Medium" ? "badge-risk-medium" : "badge-risk-low",
+        headline: headline,
+        summary_text: summaryText,
+        recommendations: recs
+    };
+}
+
+// Single Text Scoring Helper
+async function runSingleTextTest() {
+    const input = document.getElementById("singleTestInput");
+    const text = input ? input.value.trim() : "";
+    if (!text) return;
+
+    try {
+        const response = await fetch("/api/single-sentiment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text })
+        });
+        const data = await response.json();
+        if (data.status === "success" && data.result) {
+            const res = data.result;
+            const box = document.getElementById("singleResultBox");
+            const card = document.getElementById("singleResultCard");
+            const labelText = document.getElementById("singleLabelText");
+            const cleanedText = document.getElementById("singleCleanedText");
+            const badge = document.getElementById("singleCompoundBadge");
+
+            if (box && card) {
+                card.className = `result-card ${res.sentiment === 'Positive' ? 'result-positive' : res.sentiment === 'Negative' ? 'result-negative' : 'result-neutral'}`;
+                labelText.textContent = res.sentiment;
+                cleanedText.textContent = `"${res.cleaned_text}"`;
+                badge.textContent = `Compound: ${res.compound_score > 0 ? '+' : ''}${res.compound_score.toFixed(3)}`;
+                box.classList.remove("d-none");
+            }
+        }
+    } catch (e) {
+        console.error("Single test error:", e);
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+</script>
+{% endblock %}

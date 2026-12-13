@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}BrandPulse – Dashboard{% endblock %}
+
+{% block page_title %}
+    <span id="pageTitleHeading">Brand Monitoring Dashboard</span>
+{% endblock %}
+
+{% block page_subtitle %}
+    <span id="pageSubtitleText">Real-time social media sentiment analytics powered by NLTK VADER</span>
+{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('analyze') }}" class="header-btn header-btn-primary">
+    <i class="fa-solid fa-plus"></i>
+    <span>New Analysis</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <!-- 0. Dynamic Quick Brand Analysis Bar -->
+    <div class="dashboard-quick-bar">
+        <form id="dynamicAnalyzeForm" class="quick-bar-form" onsubmit="event.preventDefault(); triggerDynamicAnalysis();">
+            <div class="quick-input-group">
+                <i class="fa-solid fa-magnifying-glass quick-input-icon"></i>
+                <input type="text" id="quickBrandInput" class="quick-input" placeholder="Search and analyze brand (e.g. Tesla, Apple, Nike, Samsung)..." required>
+            </div>
+
+            <select id="quickCountSelect" class="quick-select" aria-label="Sample Size">
+                <option value="10">10 Posts</option>
+                <option value="20" selected>20 Posts</option>
+                <option value="50">50 Posts</option>
+            </select>
+
+            <button type="submit" id="quickAnalyzeBtn" class="btn-primary-action">
+                <i class="fa-solid fa-bolt"></i>
+                <span>Analyze</span>
+            </button>
+        </form>
+
+        <div class="quick-presets">
+            <span class="presets-label">Presets:</span>
+            <button type="button" class="preset-chip" onclick="quickSelectBrand('Apple')">Apple</button>
+            <button type="button" class="preset-chip" onclick="quickSelectBrand('Tesla')">Tesla</button>
+            <button type="button" class="preset-chip" onclick="quickSelectBrand('Nike')">Nike</button>
+            <button type="button" class="preset-chip" onclick="quickSelectBrand('Samsung')">Samsung</button>
+            <button type="button" class="preset-chip" onclick="quickSelectBrand('Starbucks')">Starbucks</button>
+            <button type="button" class="preset-chip" onclick="quickSelectBrand('Amazon')">Amazon</button>
+        </div>
+    </div>
+
+    <!-- Loading State Box -->
+    <div id="dashboardLoadingBox" class="dashboard-loading-box d-none">
+        <div class="spinner-circle"></div>
+        <div class="loading-title" id="loadingTitleText">Collecting Social Media Posts...</div>
+        <div class="loading-desc" id="loadingDescText">Extracting sentiment with VADER NLP engine and persisting to SQLite.</div>
+    </div>
+
+    <!-- Error State Box -->
+    <div id="dashboardErrorBox" class="dashboard-error-box d-none">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="dashboardErrorMessage">An error occurred while fetching data.</span>
+        </div>
+        <button type="button" class="error-close-btn" onclick="hideDashboardError()">&times;</button>
+    </div>
+
+    <!-- Empty State View -->
+    <div id="dashboardEmptyState" class="empty-state-card d-none">
+        <div class="empty-state-icon">
+            <i class="fa-solid fa-magnifying-glass-chart"></i>
+        </div>
+        <h3 class="empty-state-title">No Analysis Session Loaded</h3>
+        <p class="empty-state-desc">Enter a brand name above or select one from the presets to evaluate public sentiment.</p>
+        <button type="button" class="btn-primary-action" onclick="quickSelectBrand('Apple')">
+            <i class="fa-solid fa-bolt"></i> Analyze Apple Demo
+        </button>
+    </div>
+
+    <!-- Active Dashboard Content Area -->
+    <div id="dashboardContentArea">
+        <!-- Active Brand Info Banner -->
+        <div class="brand-banner">
+            <div class="brand-info">
+                <div class="brand-badge">
+                    <i class="fa-solid fa-tag"></i>
+                </div>
+                <div>
+                    <h2 class="brand-name-display" id="brandNameDisplay">Loading...</h2>
+                    <div class="brand-meta">
+                        <span class="meta-item"><i class="fa-solid fa-database"></i> Source: <span id="brandSourceDisplay">--</span></span>
+                        <span class="meta-separator">•</span>
+                        <span class="meta-item"><i class="fa-regular fa-clock"></i> Recorded: <span id="brandDateDisplay">--</span></span>
+                        <span class="meta-separator">•</span>
+                        <span class="meta-item"><i class="fa-solid fa-hashtag"></i> Session: <span id="brandSessionDisplay">#--</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="brand-actions">
+                <a href="{{ url_for('export_csv') }}" id="exportCsvLink" class="btn-secondary-action">
+                    <i class="fa-solid fa-download"></i> Export CSV
+                </a>
+                <a href="{{ url_for('history') }}" class="btn-secondary-action">
+                    <i class="fa-solid fa-clock-rotate-left"></i> History
+                </a>
+            </div>
+        </div>
+
+        <!-- 1. Statistics Cards Grid (4 required cards) -->
+        <div class="stats-grid">
+            <!-- Card 1: Total Posts Analyzed -->
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Posts Analyzed</span>
+                    <div class="stat-icon icon-total">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                </div>
+                <div class="stat-number" id="statTotalPosts">0</div>
+                <div class="stat-footer">
+                    <span class="stat-subtext">Sample dataset volume</span>
+                </div>
+            </div>
+
+            <!-- Card 2: Positive Posts -->
+            <div class="stat-card stat-card-pos">
+                <div class="stat-header">
+                    <span class="stat-title">Positive Posts</span>
+                    <div class="stat-icon icon-positive">
+                        <i class="fa-solid fa-face-smile"></i>
+                    </div>
+                </div>
+                <div class="stat-number color-pos" id="statPositiveCount">0</div>
+                <div class="stat-footer">
+                    <span class="stat-pct color-pos" id="statPositivePct">0.0%</span>
+                    <span class="stat-subtext">of total social feed</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Negative Posts -->
+            <div class="stat-card stat-card-neg">
+                <div class="stat-header">
+                    <span class="stat-title">Negative Posts</span>
+                    <div class="stat-icon icon-negative">
+                        <i class="fa-solid fa-face-frown"></i>
+                    </div>
+                </div>
+                <div class="stat-number color-neg" id="statNegativeCount">0</div>
+                <div class="stat-footer">
+                    <span class="stat-pct color-neg" id="statNegativePct">0.0%</span>
+                    <span class="stat-subtext">of total social feed</span>
+                </div>
+            </div>
+
+            <!-- Card 4: Neutral Posts -->
+            <div class="stat-card stat-card-neu">
+                <div class="stat-header">
+                    <span class="stat-title">Neutral Posts</span>
+                    <div class="stat-icon icon-neutral">
+                        <i class="fa-solid fa-face-meh"></i>
+                    </div>
+                </div>
+                <div class="stat-number color-neu" id="statNeutralCount">0</div>
+                <div class="stat-footer">
+                    <span class="stat-pct color-neu" id="statNeutralPct">0.0%</span>
+                    <span class="stat-subtext">of total social feed</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Smart Insights Section (Rule-based automated text analytics) -->
+        <div class="panel-card insights-panel" id="insightsPanel">
+            <div class="panel-header insights-panel-header">
+                <div class="insights-title-group">
+                    <div class="insights-icon-circle">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <div>
+                        <h3 class="panel-title">Smart Insights</h3>
+                        <p class="panel-subtitle">Rule-based automated text insights & reputation risk assessment</p>
+                    </div>
+                </div>
+                <div class="insights-risk-badge-wrapper">
+                    <span class="risk-pill badge-risk-low" id="insightRiskBadge">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span class="risk-label">Risk Level:</span>
+                        <span class="risk-value" id="insightRiskValue">Low</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="insights-body">
+                <!-- Primary Headline Insight Callout -->
+                <div class="insight-headline-box" id="insightHeadlineBox">
+                    <div class="insight-quote-icon">
+                        <i class="fa-solid fa-quote-left"></i>
+                    </div>
+                    <div class="insight-headline-content">
+                        <h4 class="insight-headline-text" id="insightHeadlineText">
+                            Public sentiment toward the brand is predominantly positive.
+                        </h4>
+                        <p class="insight-summary-text" id="insightSummaryText">
+                            Analyzing aggregated social mentions to identify audience sentiment and brand reputation stability.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Key Insights Metric Chips Grid -->
+                <div class="insights-chips-grid">
+                    <div class="insight-chip">
+                        <span class="chip-label">Overall Sentiment</span>
+                        <span class="chip-value" id="insightOverallSentiment">Positive</span>
+                    </div>
+                    <div class="insight-chip chip-pos">
+                        <span class="chip-label">Positive Proportion</span>
+                        <span class="chip-value text-pos" id="insightPosPct">0.0%</span>
+                    </div>
+                    <div class="insight-chip chip-neg">
+                        <span class="chip-label">Negative Proportion</span>
+                        <span class="chip-value text-neg" id="insightNegPct">0.0%</span>
+                    </div>
+                    <div class="insight-chip chip-neu">
+                        <span class="chip-label">Neutral Proportion</span>
+                        <span class="chip-value text-neu" id="insightNeuPct">0.0%</span>
+                    </div>
+                    <div class="insight-chip chip-risk">
+                        <span class="chip-label">Risk Level</span>
+                        <span class="chip-value" id="insightRiskChipVal">Low</span>
+                    </div>
+                </div>
+
+                <!-- Actionable Recommendations -->
+                <div class="insights-recs-section">
+                    <h5 class="recs-heading">
+                        <i class="fa-solid fa-list-check"></i> Actionable Recommendations
+                    </h5>
+                    <ul class="recs-list" id="insightRecsList">
+                        <li>Maintain ongoing customer engagement and amplify positive customer testimonials.</li>
+                        <li>Leverage strong brand perception across active marketing channels.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Charts Section (Distribution Doughnut + Trend Line) -->
+        <div class="charts-grid">
+            <!-- Sentiment Distribution Chart (Doughnut) -->
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div>
+                        <h3 class="panel-title">Sentiment Distribution</h3>
+                        <p class="panel-subtitle">Proportion of Positive, Neutral, and Negative sentiments</p>
+                    </div>
+                    <div class="panel-badge">Ratio Breakdown</div>
+                </div>
+                <div class="panel-body chart-wrapper-donut">
+                    <canvas id="sentimentDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Sentiment Trend Chart (Line Chart over time) -->
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div>
+                        <h3 class="panel-title">Sentiment Trend</h3>
+                        <p class="panel-subtitle">VADER compound polarity scores across chronologically sampled posts</p>
+                    </div>
+                    <div class="panel-badge">Polarity Score (-1.0 to +1.0)</div>
+                </div>
+                <div class="panel-body chart-wrapper-trend">
+                    <canvas id="sentimentTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Recent Posts Table -->
+        <div class="panel-card table-panel">
+            <div class="panel-header table-panel-header">
+                <div>
+                    <h3 class="panel-title">Recent Posts</h3>
+                    <p class="panel-subtitle">Individual post evaluations with granular VADER sentiment scoring</p>
+                </div>
+                <div class="table-search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="postSearchInput" class="table-search-input" placeholder="Search posts or sentiment...">
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table" id="recentPostsTable">
+                    <thead>
+                        <tr>
+                            <th class="col-post-text">Post Text</th>
+                            <th class="col-brand">Brand</th>
+                            <th class="col-sentiment">Sentiment</th>
+                            <th class="col-score">Sentiment Score</th>
+                            <th class="col-date">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentPostsTableBody">
+                        <tr>
+                            <td colspan="5" class="empty-table-cell">
+                                Loading post records...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initial bootstrap: check if a specific search_id was passed in URL query
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const searchId = urlParams.get("search_id");
+        loadDashboardData(searchId);
+    });
+</script>
+{% endblock %}

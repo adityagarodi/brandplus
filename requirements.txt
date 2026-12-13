@@ -1,0 +1,25 @@
+# ==============================================================================
+# BRANDPULSE - Python Dependencies
+# Technology Stack: Flask, Pandas, NLTK (VADER), Tweepy, python-dotenv
+#
+# Install all required packages in a fresh virtual environment:
+#     pip install -r requirements.txt
+# ==============================================================================
+
+# Web Framework & Dashboard REST API
+Flask>=3.0.0,<4.0.0
+
+# Data Processing & CSV Analytics
+pandas>=2.0.0,<3.0.0
+
+# Natural Language Processing & VADER Sentiment Engine
+nltk>=3.8.1,<4.0.0
+
+# Twitter / X API v2 Client Library
+tweepy>=4.14.0,<5.0.0
+
+# Environment Variable Configuration Loader (.env)
+python-dotenv>=1.0.0,<2.0.0
+
+# Robust HTTP Client Library for Network Requests
+requests>=2.31.0,<3.0.0

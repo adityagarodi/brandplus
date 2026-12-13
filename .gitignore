@@ -1,0 +1,43 @@
+# ==============================================================================
+# BRANDPULSE - Git Ignore Rules
+# Protects sensitive API credentials, runtime caches, and local database files.
+# ==============================================================================
+
+# Environment Secrets & API Credentials
+.env
+*.env
+*.env.local
+*.env.*.local
+
+# Python Bytecode & Cache Directories
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# SQLite Database Files
+brandpulse.db
+*.db
+*.sqlite
+*.sqlite3
+database/*.db
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Operating System Files
+.DS_Store
+Thumbs.db

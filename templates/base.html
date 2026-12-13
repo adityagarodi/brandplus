@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BRANDPULSE – Social Media Sentiment Analysis{% endblock %}</title>
+
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts: Inter for Clean Professional Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Left Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">BRAND<span class="brand-highlight">PULSE</span></span>
+                    <span class="brand-tag">Student Project</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-menu">
+                <div class="menu-label">Main Navigation</div>
+                <a href="{{ url_for('dashboard') }}" class="menu-link {% if request.endpoint in ['dashboard', 'view_report'] %}active{% endif %}">
+                    <i class="fa-solid fa-table-columns menu-icon"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('analyze') }}" class="menu-link {% if request.endpoint == 'analyze' %}active{% endif %}">
+                    <i class="fa-solid fa-magnifying-glass-chart menu-icon"></i>
+                    <span>Analyze Brand</span>
+                </a>
+                <a href="{{ url_for('history') }}" class="menu-link {% if request.endpoint == 'history' %}active{% endif %}">
+                    <i class="fa-solid fa-clock-rotate-left menu-icon"></i>
+                    <span>Analysis History</span>
+                </a>
+
+                <div class="menu-label">Data Management</div>
+                <a href="{{ url_for('export_csv', search_id=analysis.id if analysis else None) }}" class="menu-link" id="exportLink">
+                    <i class="fa-solid fa-file-arrow-down menu-icon"></i>
+                    <span>Export Data</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="footer-meta">
+                    <div class="meta-label">NLP Model</div>
+                    <div class="meta-value">NLTK VADER Analyzer</div>
+                </div>
+                <div class="footer-status">
+                    <span class="status-indicator"></span>
+                    <span class="status-text">System Ready</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-wrapper">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle Navigation">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <h1 class="header-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                        <p class="header-subtitle">{% block page_subtitle %}Social Media Sentiment Analysis & Brand Perception{% endblock %}</p>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <div class="header-date" id="currentDateDisplay">
+                        <i class="fa-regular fa-calendar me-1"></i>
+                        <span id="currentDateText">Loading date...</span>
+                    </div>
+
+                    <button class="header-btn" id="refreshBtn" onclick="window.location.reload()" title="Refresh Dashboard">
+                        <i class="fa-solid fa-arrow-rotate-right"></i>
+                        <span>Refresh</span>
+                    </button>
+
+                    {% block header_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <!-- Notification Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="notification-container">
+                        {% for category, message in messages %}
+                            <div class="alert-box alert-{{ category }}">
+                                <div class="alert-content">
+                                    {% if category == 'success' %}
+                                        <i class="fa-solid fa-circle-check alert-icon"></i>
+                                    {% elif category == 'danger' %}
+                                        <i class="fa-solid fa-circle-exclamation alert-icon"></i>
+                                    {% elif category == 'warning' %}
+                                        <i class="fa-solid fa-triangle-exclamation alert-icon"></i>
+                                    {% else %}
+                                        <i class="fa-solid fa-circle-info alert-icon"></i>
+                                    {% endif %}
+                                    <span>{{ message }}</span>
+                                </div>
+                                <button type="button" class="alert-close" onclick="this.parentElement.remove()">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Dynamic Page Content -->
+            <main class="content-body">
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Bottom Footer -->
+            <footer class="app-footer">
+                <div class="footer-content">
+                    <span>BRANDPULSE &copy; 2026 – Final Year Project in Natural Language Processing & Text Analytics.</span>
+                    <span>Technology Stack: Python, Flask, NLTK VADER, Pandas, SQLite & Chart.js</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Dashboard Core Script -->
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
