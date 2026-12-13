@@ -231,3 +231,5 @@ python -m unittest tests/test_brandpulse.py
 
 ## 📄 License
 This project is developed for educational and academic demonstration purposes.
+#   b r a n d p l u s  
+ 
